@@ -10,8 +10,8 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/rohith1832/hotreload/internal/manager"
-	"github.com/rohith1832/hotreload/internal/watcher"
+	"github.com/rohith1832/hotReload68/internal/manager"
+	"github.com/rohith1832/hotReload68/internal/watcher"
 )
 
 func main() {
