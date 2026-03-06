@@ -20,6 +20,7 @@ func main() {
 		build  string
 		execCmd string
 		ext     string
+		gitSync bool
 		verbose bool
 	)
 
@@ -27,6 +28,7 @@ func main() {
 	flag.StringVar(&build, "build", "", "Command used to build the project")
 	flag.StringVar(&execCmd, "exec", "", "Command used to run the built server")
 	flag.StringVar(&ext, "ext", ".go,.tpl,.tmpl,.html", "Comma-separated list of file extensions to watch")
+	flag.BoolVar(&gitSync, "git-sync", false, "Automatically commit and push changes after successful builds")
 	flag.BoolVar(&verbose, "v", false, "Enable verbose logging")
 	flag.Parse()
 
@@ -62,7 +64,7 @@ func main() {
 	defer w.Close()
 
 	m := manager.New(logger)
-	o := manager.NewOrchestrator(m, logger, build, execCmd, w.Events, w.Errors)
+	o := manager.NewOrchestrator(m, logger, build, execCmd, gitSync, w.Events, w.Errors)
 
 	// Handle graceful shutdown
 	sigChan := make(chan os.Signal, 1)

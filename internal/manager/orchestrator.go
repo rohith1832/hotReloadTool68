@@ -13,6 +13,7 @@ type Orchestrator struct {
 	logger       *slog.Logger
 	buildCmd     string
 	execCmd      string
+	gitSync      bool
 	debounceTime time.Duration
 	
 	currentBuild *Process
@@ -25,12 +26,13 @@ type Orchestrator struct {
 	minRunTime   time.Duration // Protection against rapid restart loops
 }
 
-func NewOrchestrator(mgr *Manager, logger *slog.Logger, build, exec string, events <-chan fsnotify.Event, errs <-chan error) *Orchestrator {
+func NewOrchestrator(mgr *Manager, logger *slog.Logger, build, exec string, gitSync bool, events <-chan fsnotify.Event, errs <-chan error) *Orchestrator {
 	return &Orchestrator{
 		manager:      mgr,
 		logger:       logger,
 		buildCmd:     build,
 		execCmd:      exec,
+		gitSync:      gitSync,
 		debounceTime: 200 * time.Millisecond,
 		events:       events,
 		errors:       errs,
@@ -105,6 +107,11 @@ func (o *Orchestrator) reload() {
 		}
 		o.currentBuild = nil
 		o.logger.Info("Build successful")
+
+		if o.gitSync {
+			o.logger.Info("Starting auto-sync to Git...")
+			go o.autoSyncGit()
+		}
 	}
 
 	// 2. Exec
@@ -128,4 +135,31 @@ func (o *Orchestrator) Shutdown() {
 	if o.currentExec != nil {
 		_ = o.currentExec.Kill()
 	}
+}
+
+// autoSyncGit automatically stages, commits, and pushes changes to Git
+func (o *Orchestrator) autoSyncGit() {
+	o.logger.Debug("Running git sync")
+
+	// 1. git add .
+	addCmd, err := o.manager.RunCommand("git add .")
+	if err == nil {
+		_ = addCmd.Wait()
+	}
+
+	// 2. git commit (ignore error if nothing to commit)
+	commitCmd, err := o.manager.RunCommand(`git commit -m "Auto-commit from hotreload"`)
+	if err == nil {
+		_ = commitCmd.Wait()
+	}
+
+	// 3. git push
+	pushCmd, err := o.manager.RunCommand("git push")
+	if err == nil {
+		if err := pushCmd.Wait(); err != nil {
+			o.logger.Error("Failed to push to git", "error", err)
+			return
+		}
+	}
+	o.logger.Info("Successfully pushed code to git repository")
 }
