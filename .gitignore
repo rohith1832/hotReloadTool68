@@ -1,0 +1,14 @@
+# Binaries
+bin/
+hotreload
+testserver/server
+
+# OS Files
+.DS_Store
+
+# IDEs
+.idea/
+.vscode/
+
+# Go files
+vendor/
