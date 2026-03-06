@@ -14,8 +14,18 @@ A highly responsive, custom-built hot-reloading CLI tool for developers. `hotrel
 
 ## Installation
 
+### Using Go Install (Recommended)
+
+If you have Go installed, you can install the tool directly to your `$GOPATH/bin`:
+
 ```bash
-git clone <repository>
+go install github.com/rohith1832/hotreload@latest
+```
+
+### From Source
+
+```bash
+git clone https://github.com/rohith1832/hotreload.git
 cd hotreload
 make build
 ```
